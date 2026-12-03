@@ -92,7 +92,6 @@ h1{font:var(--head-w) clamp(28px,4vw,40px)/1.2 var(--head);margin:0 0 4px}
     <button class="ib" id="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <span class="pct" id="pct">100%</span>
     <button class="ib" id="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-    <button class="ib fit" id="fit"><svg viewBox="0 0 24 24"><path id="fitp"/></svg></button>
    </div>
   </div>
   <div class="actions">
@@ -133,7 +132,7 @@ async function load(){
  }catch(e){if(g!==gen)return;console.warn(e);$('loading').hidden=true;$('error').hidden=false;ui()}
 }
 const pad=()=>parseFloat(getComputedStyle(pagesEl).paddingLeft);
-function scaleOf(s){const p=pad(),w=Math.min(sc.clientWidth-2*p,MAXW)/s.w;return mode==='width'?w:mode==='page'?Math.min(w,(sc.clientHeight-2*p)/s.h):zoom*PX}
+function scaleOf(s){const p=pad(),w=Math.min(sc.clientWidth-2*p,MAXW)/s.w;return mode==='width'?w:zoom*PX}
 function size(s){const k=scaleOf(s);s.k=k;s.el.style.width=Math.floor(s.w*k)+'px';s.el.style.height=Math.floor(s.h*k)+'px'}
 // Keep the same spot under the viewer's anchor point when the size changes
 function layout(keep=true,ax=sc.clientWidth/2,ay=sc.clientHeight/2){
@@ -160,9 +159,7 @@ function pct(){const s=slots[cur-1];return s?.k?s.k/PX:1}
 function ui(){
  const n=slots.length, ok=n>0; $('prev').disabled=!ok||cur<=1; $('next').disabled=!ok||cur>=n; $('num').disabled=!ok;
  if(document.activeElement!==$('num'))$('num').value=cur;
- const z=pct(); $('pct').textContent=Math.round(z*100)+'%'; $('out').disabled=!ok||z<=MIN+.001; $('in').disabled=!ok||z>=MAX-.001; $('fit').disabled=!ok;
- const fl=mode==='width'?'Show whole page':'Fit to width'; $('fit').title=fl;$('fit').setAttribute('aria-label',fl);
- $('fitp').setAttribute('d',mode==='width'?'M12 4v16M4 4h16M4 20h16m-11-13 3-3 3 3m-6 10 3 3 3-3':'M4 5v14M20 5v14M7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3');
+ const z=pct(); $('pct').textContent=Math.round(z*100)+'%'; $('out').disabled=!ok||z<=MIN+.001; $('in').disabled=!ok||z>=MAX-.001;
  const f=pv.classList.contains('full'),l=f?'Exit full screen':'Full screen'; $('full').title=l;$('full').setAttribute('aria-label',l);
  $('fullp').setAttribute('d',f?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
 }
@@ -178,7 +175,6 @@ function full(on){pv.classList.toggle('full',on);document.documentElement.style.
  if(on){pv.setAttribute('role','dialog');pv.setAttribute('aria-modal','true')}else{pv.removeAttribute('role');pv.removeAttribute('aria-modal')} $('full').focus({preventScroll:true});ui()}
 
 $('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);$('in').onclick=()=>step(1);$('out').onclick=()=>step(-1);
-$('fit').onclick=()=>{mode=mode==='width'?'page':'width';const k=cur;layout();go(k,false)};
 $('full').onclick=()=>full(!pv.classList.contains('full'));$('retry').onclick=load;$('file').onchange=load;
 $('brand').onchange=e=>{document.documentElement.dataset.brand=e.target.value};
 const jump=()=>{const n=parseInt($('num').value,10);n?go(n,false):0;$('num').value=cur};
