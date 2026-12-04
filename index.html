@@ -43,11 +43,16 @@ h1:focus{outline:none}
 .group{display:flex;align-items:center}
 .actions{grid-area:actions;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px 12px}
 .ib{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;border-radius:var(--btn);cursor:pointer;transition:background .15s}
-.ib svg,.dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu svg,.ib svg,.dl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ib:disabled{opacity:.3;cursor:default}
 @media(hover:hover){.ib:hover:not(:disabled){background:var(--tint);color:var(--accent)}.dl:hover{background:var(--accent-dark)}}
 .pg{display:flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 .pg input{width:44px;height:44px;text-align:center;border:1px solid #8a9097;border-radius:min(var(--btn),8px);background:#fff;color:var(--ink);font-size:16px;padding:0}
+.share{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:5;min-width:200px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:min(var(--radius),12px);box-shadow:0 8px 24px rgb(0 0 0/.12)}
+.menu :is(button,a){display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 12px;border:0;background:none;border-radius:min(var(--btn),8px);color:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer;white-space:nowrap}
+.menu :is(button,a):hover{background:var(--tint);color:var(--accent)}
+.menu .ok{color:#1e7d3c}
 .pct{min-width:52px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .dl{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;background:var(--accent);color:#fff;border-radius:var(--btn);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap;transition:background .15s}
 .stage{grid-area:stage;position:relative;min-height:0;background:var(--canvas);border-top:1px solid var(--line)}
@@ -68,12 +73,12 @@ h1:focus{outline:none}
 /* Narrow space (phone, or a narrow column): controls move to the thumb */
 @container (max-width:760px){
  .in{height:min(680px,70svh);grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;grid-template-areas:"pager actions" "stage stage" "zoom zoom"}
- .pager{padding:6px 8px}.actions{gap:0;padding:6px 8px}
+ .pager{padding:6px 4px}.actions{gap:0;padding:6px 8px}
  .dl{width:44px;padding:0;background:none;color:var(--accent)}.dl:hover{background:var(--tint)}.dl span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .zoom{justify-content:center;gap:8px;padding:6px 8px;border-top:1px solid var(--line)}
  .pages{padding:12px;gap:12px}
 }
-@container (max-width:310px){.pager,.actions{padding:6px 2px}.pager .ib{width:40px}.pg{gap:4px;font-size:13px}.pg input{width:38px}}
+@container (max-width:310px){#full{display:none}.pager,.actions{padding:6px 2px}.pager .ib{width:40px}.pg{gap:4px;font-size:13px}.pg input{width:38px}}
 .pv.full{position:fixed;inset:0;z-index:1000;border:0;border-radius:0}
 .pv.full .in{height:100dvh;padding-bottom:env(safe-area-inset-bottom);padding-top:env(safe-area-inset-top)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -101,6 +106,13 @@ h1:focus{outline:none}
    </div>
   </div>
   <div class="actions">
+   <div class="share">
+    <button class="ib" id="share" aria-expanded="false" aria-controls="sharemenu" aria-label="Share" title="Share"><svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg></button>
+    <div class="menu" id="sharemenu" hidden>
+     <button type="button" id="copy"><svg viewBox="0 0 24 24"><path id="copyp" d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span id="copyt">Copy link</span></button>
+     <a id="mail"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zm0 0 8 7 8-7"/></svg><span>Email</span></a>
+    </div>
+   </div>
    <button class="ib" id="full"><svg viewBox="0 0 24 24"><path id="fullp"/></svg></button>
    <a class="dl" id="dl"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span>Download</span></a>
   </div>
@@ -117,20 +129,20 @@ const V='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.3.289/', BASE='https://
 const $=id=>document.getElementById(id), sc=$('scroll'), pagesEl=$('pages'), pv=$('pv');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), calm=matchMedia('(prefers-reduced-motion:reduce)');
 const PX=96/72, MAXW=880, MIN=.25, MAX=4, STEPS=[.25,.5,.75,1,1.25,1.5,2,2.5,3,4];
-// [file, title, type, size, topic]
+// [file, title, type, size, topic, pages]
 const G='User guide',W='Whitepaper',DOCS=[
-['i-Limb_User_Guide_en-gb','i-Limb User Guide',G,'5.8 MB','hand'],
-['Partial-Hand_Whitepaper_en-us','Partial Hand Whitepaper',W,'917 KB','hand'],
-['i-Digits-Quantum_4-Site-System-Whitepaper_en-us','i-Digits Quantum 4-Site System',W,'402 KB','hand'],
-['Miami_Jr_us_en_PN60035','Miami Jr Patient Guide',G,'617 KB','neck'],
-['Miami_J_us_en_PN60009','Miami J Patient Guide',G,'541 KB','neck'],
-['Proprio-Foot_Ossur_Logic_User_Guide_en-us','Proprio Foot – Össur Logic',G,'719 KB','leg'],
-['Proprio-Foot_Whitepaper_en-us','Proprio Foot Whitepaper',W,'4.5 MB','leg'],
-['Navii_Rheo-Knee-XC_MR-Technology_Whitepaper_en-us','Navii and Rheo Knee XC Technology',W,'779 KB','leg'],
-['OA-Ease_User-Guide_en-us','OA Ease User Guide',G,'694 KB','leg'],
-['does-not-exist-demo','Error example',G,'','']].map(([id,title,type,size,topic])=>({id,title,type,size,topic}));
+['i-Limb_User_Guide_en-gb','i-Limb User Guide',G,'5.8 MB','hand',44],
+['Partial-Hand_Whitepaper_en-us','Partial Hand Whitepaper',W,'917 KB','hand',5],
+['i-Digits-Quantum_4-Site-System-Whitepaper_en-us','i-Digits Quantum 4-Site System',W,'402 KB','hand',4],
+['Miami_Jr_us_en_PN60035','Miami Jr Patient Guide',G,'617 KB','neck',4],
+['Miami_J_us_en_PN60009','Miami J Patient Guide',G,'541 KB','neck',4],
+['Proprio-Foot_Ossur_Logic_User_Guide_en-us','Proprio Foot – Össur Logic',G,'719 KB','leg',5],
+['Proprio-Foot_Whitepaper_en-us','Proprio Foot Whitepaper',W,'4.5 MB','leg',10],
+['Navii_Rheo-Knee-XC_MR-Technology_Whitepaper_en-us','Navii and Rheo Knee XC Technology',W,'779 KB','leg',8],
+['OA-Ease_User-Guide_en-us','OA Ease User Guide',G,'694 KB','leg',4],
+['does-not-exist-demo','Error example',G,'','']].map(([id,title,type,size,topic,pages])=>({id,title,type,size,topic,pages}));
 $('file').append(...DOCS.map(d=>new Option(d.title,d.id)));
-const THUMB=id=>BASE.replace('upload/','upload/c_limit,w_160,f_auto,q_auto,pg_1/')+id+'.jpg', info=d=>[d.type,d.size].filter(Boolean).join(' · ');
+const THUMB=id=>BASE.replace('upload/','upload/c_limit,w_160,f_auto,q_auto,pg_1/')+id+'.jpg', info=d=>[d.type,d.size,d.pages&&d.pages+(d.pages===1?' page':' pages')].filter(Boolean).join(' · ');
 const link=id=>'?'+new URLSearchParams({doc:id,brand:$('brand').value});
 // Same topic only; same document type comes first
 function related(c){
@@ -145,10 +157,10 @@ function related(c){
 }
 function open(id){$('file').value=id;history.pushState(null,'',link(id));load();scrollTo(0,0);$('h').focus({preventScroll:true})}
 function fromUrl(){const q=new URLSearchParams(location.search),d=DOCS.find(d=>d.id===q.get('doc'))||DOCS[0];$('file').value=d.id;$('brand').value=q.get('brand')==='formotion'?'formotion':'ossur';document.documentElement.dataset.brand=$('brand').value;load()}
-let lib,doc,task,slots=[],mode='width',zoom=1,cur=1,pinned=0,io,gen=0,url,lastW=0;
+let current,lib,doc,task,slots=[],mode='width',zoom=1,cur=1,pinned=0,io,gen=0,url,lastW=0;
 
 async function load(){
- const g=++gen; const item=DOCS.find(d=>d.id===$('file').value); url=BASE+item.id+'.pdf'; task?.destroy(); io?.disconnect(); slots.forEach(clear); doc=null; slots=[]; pagesEl.replaceChildren();
+ const g=++gen; const item=DOCS.find(d=>d.id===$('file').value); current=item; closeShare(false); url=BASE+item.id+'.pdf'; task?.destroy(); io?.disconnect(); slots.forEach(clear); doc=null; slots=[]; pagesEl.replaceChildren();
  const name=item.title; document.title=name+' – PDF viewer prototype'; related(item); $('h').textContent=name; pv.setAttribute('aria-label',name+' – PDF viewer'); $('meta').textContent=info(item); $('total').textContent='–';
  $('dl').href=url; $('dl').target='_blank'; $('dl').rel='noopener'; $('dl').setAttribute('aria-label','Download '+name+' as PDF');
  $('loading').hidden=false; $('error').hidden=true; $('prog').style.width='5%'; cur=1; pinned=0; mode='width'; ui();
@@ -158,7 +170,7 @@ async function load(){
   task=lib.getDocument({url,wasmUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.3.289/wasm/'});
   task.onProgress=({loaded,total})=>{if(g!==gen||!total)return;const p=clamp(Math.round(loaded/total*100),5,100);$('prog').style.width=p+'%';document.querySelector('.bar').setAttribute('aria-valuenow',p)};
   const d=await task.promise, first=(await d.getPage(1)).getViewport({scale:1}); if(g!==gen)return;
-  doc=d; $('total').textContent=d.numPages; $('meta').textContent=`${info(item)} · ${d.numPages} pages`;
+  doc=d; $('total').textContent=d.numPages; item.pages=d.numPages; $('meta').textContent=info(item);
   for(let i=1;i<=d.numPages;i++){const el=document.createElement('div');el.className='page';el.setAttribute('role','group');el.setAttribute('aria-label',`Page ${i} of ${d.numPages}`);pagesEl.append(el);slots.push({i,el,w:first.width,h:first.height,near:false})}
   $('loading').hidden=true; layout(false); sc.scrollTo(0,0);
   io=new IntersectionObserver(es=>es.forEach(e=>{const s=slots[e.target._i];if(!s)return;s.near=e.isIntersecting;s.near?draw(s):clear(s)}),{root:sc,rootMargin:'100% 0px'});
@@ -204,6 +216,23 @@ function nearest(){const r=sc.getBoundingClientRect(),y=r.top+r.height*.4;if(sc.
 function setCur(n){if(n===cur)return;cur=n;ui();clearTimeout(setCur.t);setCur.t=setTimeout(()=>$('live').textContent=`Page ${cur} of ${slots.length}`,500)}
 function setZoom(z,ax,ay){if(!slots.length)return;mode='custom';zoom=clamp(z,MIN,MAX);layout(true,ax,ay)}
 const step=d=>{const z=pct();setZoom(d>0?STEPS.find(s=>s>z+.01)??MAX:STEPS.findLast(s=>s<z-.01)??MIN)};
+const shareUrl=()=>new URL(link(current.id),location.href).href;
+const coarse=matchMedia('(pointer:coarse)');
+function closeShare(focus=true){if($('sharemenu').hidden)return;$('sharemenu').hidden=true;$('share').setAttribute('aria-expanded','false');clearTimeout(closeShare.t);if(focus)$('share').focus()}
+$('share').onclick=async()=>{
+ if(navigator.share&&coarse.matches){try{await navigator.share({title:current.title,url:shareUrl()})}catch(e){}return}
+ if(!$('sharemenu').hidden)return closeShare();
+ const u=shareUrl(),t=current.title;
+ $('mail').href='mailto:?subject='+encodeURIComponent(t)+'&body='+encodeURIComponent(t+'\n'+u);
+ $('copyt').textContent='Copy link';$('copy').classList.remove('ok');$('copyp').setAttribute('d','M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1m2 4a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1');
+ $('sharemenu').hidden=false;$('share').setAttribute('aria-expanded','true');$('copy').focus()};
+$('copy').onclick=async()=>{const u=shareUrl();
+ try{await navigator.clipboard.writeText(u)}catch(e){const a=document.createElement('textarea');a.value=u;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();document.execCommand('copy');a.remove()}
+ $('copyt').textContent='Link copied';$('copy').classList.add('ok');$('copyp').setAttribute('d','m5 12 5 5 9-10');$('live').textContent='Link copied';
+ closeShare.t=setTimeout(()=>closeShare(),1400)};
+$('mail').onclick=()=>setTimeout(()=>closeShare(),0);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.share'))closeShare(false)});
+document.querySelector('.share').addEventListener('focusout',e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))closeShare(false)});
 let opener;
 function full(on){pv.classList.toggle('full',on);document.documentElement.style.overflow=on?'hidden':'';document.querySelectorAll('[data-outside]').forEach(e=>e.inert=on);
  if(on){pv.setAttribute('role','dialog');pv.setAttribute('aria-modal','true')}else{pv.removeAttribute('role');pv.removeAttribute('aria-modal')} $('full').focus({preventScroll:true});ui()}
@@ -216,7 +245,8 @@ $('num').onfocus=e=>e.target.select();$('num').onchange=jump;$('num').onkeydown=
 $('dl').onclick=async e=>{if(!doc)return;e.preventDefault();const b=new Blob([await doc.getData()],{type:'application/pdf'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=url.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 sc.addEventListener('scroll',()=>{if(!pinned&&slots.length)setCur(nearest())},{passive:true});
 ['wheel','touchstart','pointerdown'].forEach(t=>sc.addEventListener(t,()=>pinned=0,{passive:true}));
-pv.addEventListener('keydown',e=>{if(e.key==='Escape'&&pv.classList.contains('full'))return full(false);
+pv.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sharemenu').hidden)return closeShare();if(e.key==='Escape'&&pv.classList.contains('full'))return full(false);
+ if(e.target.closest('.share'))return;
  if(e.target===$('num')||e.metaKey||e.ctrlKey||e.altKey)return;
  const flat=sc.scrollWidth<=sc.clientWidth+1,k=e.key,a={PageDown:()=>go(cur+1),PageUp:()=>go(cur-1),Home:()=>go(1),End:()=>go(slots.length),'+':()=>step(1),'=':()=>step(1),'-':()=>step(-1),'0':()=>{mode='width';layout()}};
  if(flat){a.ArrowRight=a.PageDown;a.ArrowLeft=a.PageUp}
